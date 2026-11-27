@@ -27,12 +27,36 @@ input{max-width:100%;width:55%}
 <button id="refresh">Refresh</button>
 <p id="info" class="muted">Admin password टाका.</p>
 </div>
+<div class="bar">
+<h2>⚙️ Website Settings</h2>
+<label>UPI ID</label><br><input id="upiId" placeholder="example@upi"><br>
+<label>Payee Name</label><br><input id="payeeName" placeholder="Payment receiver name"><br>
+<button onclick="saveSettings()">SAVE UPI SETTINGS</button>
+</div>
+<div class="bar">
+<h2>🛍️ Product Management</h2>
+<input id="productId" type="hidden">
+<label>Product Name</label><br><input id="productName" placeholder="Product name"><br>
+<label>Category</label><br><input id="productCategory" placeholder="🍿 POPCORN"><br>
+<label>Price (₹)</label><br><input id="productPrice" type="number" min="1" placeholder="100"><br>
+<label>Photo URL (https://...)</label><br><input id="productImage" placeholder="https://..."><br>
+<button onclick="saveProduct()">SAVE / ADD PRODUCT</button>
+<button onclick="clearProductForm()">CLEAR</button>
+<p class="muted">फोटो बदलण्यासाठी https फोटो लिंक टाका. नवीन Product जोडण्यासाठी फॉर्म रिकामा ठेवा.</p>
+<div id="productList"></div>
+</div>
 <div id="orders"></div>
 </main>
 
 <script>
 const pw=()=>document.getElementById('pw').value;
 let timer;
+const adminHeaders=()=>({'Content-Type':'application/json','x-admin-password':pw()});
+async function adminRequest(url, options={}){ const r=await fetch(url,{...options,headers:{...adminHeaders(),...(options.headers||{})}}); const d=await r.json(); if(!r.ok)throw Error(d.error||'Request failed'); return d; }
+async function loadProducts(){ const d=await adminRequest('/api/admin/products'); document.getElementById('upiId').value=d.settings.upiId||''; document.getElementById('payeeName').value=d.settings.payeeName||''; const root=document.getElementById('productList'); root.innerHTML=''; d.products.forEach(p=>{ const row=document.createElement('div'); row.className='order'; const title=document.createElement('b'); title.textContent=p.name+' — ₹'+p.price+' • '+p.category; row.append(title); const state=document.createElement('p'); state.textContent=p.enabled?'ON':'OFF'; row.append(state); const edit=document.createElement('button'); edit.textContent='EDIT'; edit.onclick=()=>{document.getElementById('productId').value=p.id;document.getElementById('productName').value=p.name;document.getElementById('productCategory').value=p.category;document.getElementById('productPrice').value=p.price;document.getElementById('productImage').value=p.image||'';window.scrollTo(0,0);}; row.append(edit); const toggle=document.createElement('button'); toggle.textContent=p.enabled?'TURN OFF':'TURN ON'; toggle.onclick=async()=>{try{await adminRequest('/api/admin/products/toggle',{method:'POST',body:JSON.stringify({id:p.id,enabled:!p.enabled})});loadProducts();}catch(e){alert(e.message)}}; row.append(toggle); const del=document.createElement('button'); del.textContent='DELETE'; del.onclick=async()=>{if(!confirm('हा Product delete करायचा?'))return;try{await adminRequest('/api/admin/products/delete',{method:'POST',body:JSON.stringify({id:p.id})});loadProducts();}catch(e){alert(e.message)}}; row.append(del); root.append(row); }); }
+function clearProductForm(){['productId','productName','productCategory','productPrice','productImage'].forEach(id=>document.getElementById(id).value='');}
+async function saveProduct(){try{await adminRequest('/api/admin/products/save',{method:'POST',body:JSON.stringify({id:document.getElementById('productId').value,name:document.getElementById('productName').value,category:document.getElementById('productCategory').value,price:document.getElementById('productPrice').value,image:document.getElementById('productImage').value})});clearProductForm();await loadProducts();alert('Product saved');}catch(e){alert(e.message)}}
+async function saveSettings(){try{await adminRequest('/api/admin/settings',{method:'POST',body:JSON.stringify({upiId:document.getElementById('upiId').value,payeeName:document.getElementById('payeeName').value})});alert('UPI settings saved');}catch(e){alert(e.message)}}
 
 async function load(){
  try{
@@ -152,7 +176,7 @@ function confirmDialog(){
 }
 
 document.getElementById('connect').onclick=()=>{
- load();
+ load(); loadProducts().catch(e=>document.getElementById('info').textContent=e.message);
  clearInterval(timer);
  timer=setInterval(load,5000);
 };

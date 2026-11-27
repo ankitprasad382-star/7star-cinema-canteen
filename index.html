@@ -70,8 +70,8 @@ SCAN • SELECT • PAY • COLLECT
 <p>Total Amount</p>
 <div class="amount" id="payAmount">₹0</div>
 <p>Pay to:</p>
-<b>Maharaja Promoters Builders and Developers</b>
-<p style="font-size:13px">UPI ID: 8669335005@okbizaxis</p>
+<b id="payeeDisplay">Payment Receiver</b>
+<p style="font-size:13px" id="upiDisplay"></p>
 
 <a id="upiPay" class="paybtn" href="#">OPEN UPI APP - GPay / PhonePe</a>
 
@@ -84,55 +84,36 @@ SCAN • SELECT • PAY • COLLECT
 <footer>Thank You! Visit Again ❤️<br>7Star Cinema Canteen</footer>
 
 <script>
-const groups={
-'🍿 POPCORN':[
-['Popcorn Cone',100],['Medium Tub',250],['Big Tub',400]
-],
-'🍟 SNACKS':[
-['Nachos',200],['Samosa',80],['Fries',150],
-['Veg Sandwich',100],['Burger',100],['Veg Puff',80]
-],
-'🥤 BEVERAGE':[
-['Pepsi',100],['Mirinda',100],['7Up',100],
-['Tea / Coffee',60],['Mineral Water',20],['Cold Coffee',100]
-],
-'🍰 SWEET':[
-['Pastry',80],['Mousse',100],
-['Cadbury (MRP at counter)',null],
-['Ice Cream (MRP at counter)',null]
-]
-};
+let groups = {};
+let products = [];
 
 const cart=new Map();
 const menu=document.getElementById('menu');
 
-for(const [group,items] of Object.entries(groups)){
- const section=document.createElement('section');
- section.className='cat';
- const heading=document.createElement('h2');
- heading.textContent=group;
- section.append(heading);
-
- items.forEach(([name,price])=>{
-  const row=document.createElement('div');
-  row.className='item';
-  const label=document.createElement('span');
-  label.textContent=name+' — '+(price?'₹'+price:'Price at counter');
-  row.append(label);
-
-  if(price){
-   const button=document.createElement('button');
-   button.textContent='ADD +';
-   button.onclick=()=>{
-    cart.set(name,(cart.get(name)||0)+1);
-    draw();
-   };
-   row.append(button);
-  }
-  section.append(row);
- });
- menu.append(section);
+function renderMenu(){
+ menu.innerHTML='';
+ groups = {};
+ products.forEach(p => { (groups[p.category] ||= []).push(p); });
+ for(const [group,items] of Object.entries(groups)){
+  const section=document.createElement('section'); section.className='cat';
+  const heading=document.createElement('h2'); heading.textContent=group; section.append(heading);
+  items.forEach(product=>{
+   const row=document.createElement('div'); row.className='item';
+   const label=document.createElement('span'); label.textContent=product.name+' — ₹'+product.price; row.append(label);
+   if(product.image){ const img=document.createElement('img'); img.src=product.image; img.alt=product.name; img.style='width:64px;height:64px;object-fit:cover;border-radius:8px'; row.prepend(img); }
+   const button=document.createElement('button'); button.textContent='ADD +';
+   button.onclick=()=>{ cart.set(product.name,(cart.get(product.name)||0)+1); draw(); };
+   row.append(button); section.append(row);
+  });
+  menu.append(section);
+ }
 }
+async function loadMenu(){
+ const response=await fetch('/api/config'); const data=await response.json();
+ if(!response.ok) throw Error(data.error||'Menu load failed');
+ products=data.products||[]; document.getElementById('payeeDisplay').textContent=data.payeeName||'Payment Receiver'; document.getElementById('upiDisplay').textContent='UPI ID: '+(data.upiId||''); renderMenu(); draw();
+}
+loadMenu().catch(e=>{document.getElementById('msg').textContent=e.message;});
 
 function draw(){
  const root=document.getElementById('cart');
@@ -142,7 +123,9 @@ function draw(){
  if(!cart.size)root.textContent='No items selected';
 
  for(const [name,qty] of cart){
-  const price=Object.values(groups).flat().find(x=>x[0]===name)[1];
+  const product=products.find(x=>x.name===name);
+  if(!product) continue;
+  const price=Number(product.price);
   sum+=price*qty;
 
   const row=document.createElement('div');

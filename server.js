@@ -15,31 +15,17 @@ if (fs.existsSync(path.join(root, '.env'))) {
 }
 
 const PORT = +(process.env.PORT || 3000);
-const ADMIN = String(process.env.ADMIN_PASSWORD || 'change-me').trim();
+const ADMIN = String(process.env.ADMIN_PASSWORD || '').trim();
+if (ADMIN.length < 12 || ADMIN === 'CHANGE_THIS_TO_A_LONG_RANDOM_PASSWORD') {
+  console.error('Set a strong ADMIN_PASSWORD (at least 12 characters) in .env before starting.');
+  process.exit(1);
+}
 const DB = path.join(root, 'Order.json');
-
-const UPI_ID = '8669335005@okbizaxis';
-const PAYEE_NAME = 'Maharaja Promoters Builders and Developers';
-
-const prices = {
-  'Popcorn Cone': 100,
-  'Medium Tub': 250,
-  'Big Tub': 400,
-  Nachos: 200,
-  Samosa: 80,
-  Fries: 150,
-  'Veg Sandwich': 100,
-  Burger: 100,
-  'Veg Puff': 80,
-  Pepsi: 100,
-  Mirinda: 100,
-  '7Up': 100,
-  'Tea / Coffee': 60,
-  'Mineral Water': 20,
-  'Cold Coffee': 100,
-  Pastry: 80,
-  Mousse: 100
-};
+const PRODUCTS_DB = path.join(root, 'products.json');
+const SETTINGS_DB = path.join(root, 'settings.json');
+const readJson = (file, fallback) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; } };
+const readProducts = () => readJson(PRODUCTS_DB, []);
+const readSettings = () => readJson(SETTINGS_DB, { upiId: '', payeeName: '' });
 
 const read = () => {
   try {
@@ -50,6 +36,7 @@ const read = () => {
 };
 
 const save = x => fs.writeFileSync(DB, JSON.stringify(x, null, 2));
+const saveJson = (file, x) => fs.writeFileSync(file, JSON.stringify(x, null, 2));
 
 const send = (res, status, data) => {
   res.writeHead(status, { 'Content-Type': 'application/json' });
@@ -94,9 +81,11 @@ const server = http.createServer(async (req, res) => {
 
       let total = 0;
       const items = [];
+      const activeProducts = readProducts().filter(p => p.enabled);
 
       for (const x of b.items) {
-        const price = prices[x.name];
+        const product = activeProducts.find(p => p.name === x.name);
+        const price = product ? Number(product.price) : 0;
         const qty = Number(x.qty);
 
         if (!price || !Number.isInteger(qty) || qty < 1 || qty > 30) {
@@ -133,9 +122,10 @@ const server = http.createServer(async (req, res) => {
       orders.push(order);
       save(orders);
 
+      const settings = readSettings();
       const params = new URLSearchParams({
-        pa: UPI_ID,
-        pn: PAYEE_NAME,
+        pa: settings.upiId,
+        pn: settings.payeeName,
         am: total.toFixed(2),
         cu: 'INR',
         tn: '7STAR Order ' + orderNumber
@@ -146,6 +136,59 @@ const server = http.createServer(async (req, res) => {
         total,
         paymentUri: 'upi://pay?' + params.toString()
       });
+    }
+
+    if (req.method === 'GET' && u.pathname === '/api/config') {
+      const settings = readSettings();
+      return send(res, 200, { products: readProducts().filter(p => p.enabled), payeeName: settings.payeeName, upiId: settings.upiId });
+    }
+
+    if (req.method === 'GET' && u.pathname === '/api/admin/products') {
+      if (!isAdmin(req)) return send(res, 401, { error: 'Admin password चुकीचा आहे' });
+      return send(res, 200, { products: readProducts(), settings: readSettings() });
+    }
+
+    if (req.method === 'POST' && u.pathname === '/api/admin/products/save') {
+      if (!isAdmin(req)) return send(res, 401, { error: 'Unauthorized' });
+      const b = await body(req);
+      const name = String(b.name || '').trim();
+      const category = String(b.category || '').trim();
+      const price = Number(b.price);
+      const image = String(b.image || '').trim();
+      if (!name || !category || !Number.isFinite(price) || price <= 0 || price > 100000) return send(res, 400, { error: 'नाव, Category आणि योग्य किंमत आवश्यक आहे.' });
+      if (image && !/^https:\/\//i.test(image)) return send(res, 400, { error: 'फोटोसाठी https URL वापरा.' });
+      const products = readProducts();
+      const id = String(b.id || '').trim();
+      if (id) {
+        const item = products.find(p => p.id === id);
+        if (!item) return send(res, 404, { error: 'Product सापडला नाही' });
+        Object.assign(item, { name, category, price, image });
+      } else {
+        const newId = crypto.randomBytes(8).toString('hex');
+        products.push({ id: newId, name, category, price, image, enabled: true });
+      }
+      saveJson(PRODUCTS_DB, products);
+      return send(res, 200, { ok: true, products });
+    }
+
+    if (req.method === 'POST' && u.pathname === '/api/admin/products/toggle') {
+      if (!isAdmin(req)) return send(res, 401, { error: 'Unauthorized' });
+      const b = await body(req); const products = readProducts(); const item = products.find(p => p.id === b.id);
+      if (!item) return send(res, 404, { error: 'Product सापडला नाही' });
+      item.enabled = !!b.enabled; saveJson(PRODUCTS_DB, products); return send(res, 200, { ok: true });
+    }
+
+    if (req.method === 'POST' && u.pathname === '/api/admin/products/delete') {
+      if (!isAdmin(req)) return send(res, 401, { error: 'Unauthorized' });
+      const b = await body(req); const products = readProducts().filter(p => p.id !== b.id);
+      saveJson(PRODUCTS_DB, products); return send(res, 200, { ok: true });
+    }
+
+    if (req.method === 'POST' && u.pathname === '/api/admin/settings') {
+      if (!isAdmin(req)) return send(res, 401, { error: 'Unauthorized' });
+      const b = await body(req); const upiId = String(b.upiId || '').trim(); const payeeName = String(b.payeeName || '').trim();
+      if (!/^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+$/.test(upiId) || !payeeName) return send(res, 400, { error: 'योग्य UPI ID आणि Payee Name भरा.' });
+      saveJson(SETTINGS_DB, { upiId, payeeName }); return send(res, 200, { ok: true });
     }
 
     if (req.method === 'GET' && u.pathname === '/api/admin/orders') {
@@ -209,17 +252,10 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'GET') {
-      const file = u.pathname === '/'
-        ? 'index.html'
-        : u.pathname === '/admin'
-          ? 'admin.html'
-          : u.pathname.slice(1);
-
+      const file = u.pathname === '/' ? 'index.html' : u.pathname === '/admin' ? 'admin.html' : '';
+      if (!file) return send(res, 404, { error: 'Not found' });
       const filePath = path.join(root, file);
-
-      if (!filePath.startsWith(root) || !fs.existsSync(filePath)) {
-        return send(res, 404, { error: 'Not found' });
-      }
+      if (!fs.existsSync(filePath)) return send(res, 404, { error: 'Not found' });
 
       res.writeHead(200, {
         'Content-Type': filePath.endsWith('.html')

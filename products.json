@@ -1,0 +1,19 @@
+[
+ {"id":"popcorn-cone","category":"🍿 POPCORN","name":"Popcorn Cone","price":100,"image":"","enabled":true},
+ {"id":"medium-tub","category":"🍿 POPCORN","name":"Medium Tub","price":250,"image":"","enabled":true},
+ {"id":"big-tub","category":"🍿 POPCORN","name":"Big Tub","price":400,"image":"","enabled":true},
+ {"id":"nachos","category":"🍟 SNACKS","name":"Nachos","price":200,"image":"","enabled":true},
+ {"id":"samosa","category":"🍟 SNACKS","name":"Samosa","price":80,"image":"","enabled":true},
+ {"id":"fries","category":"🍟 SNACKS","name":"Fries","price":150,"image":"","enabled":true},
+ {"id":"veg-sandwich","category":"🍟 SNACKS","name":"Veg Sandwich","price":100,"image":"","enabled":true},
+ {"id":"burger","category":"🍟 SNACKS","name":"Burger","price":100,"image":"","enabled":true},
+ {"id":"veg-puff","category":"🍟 SNACKS","name":"Veg Puff","price":80,"image":"","enabled":true},
+ {"id":"pepsi","category":"🥤 BEVERAGE","name":"Pepsi","price":100,"image":"","enabled":true},
+ {"id":"mirinda","category":"🥤 BEVERAGE","name":"Mirinda","price":100,"image":"","enabled":true},
+ {"id":"7up","category":"🥤 BEVERAGE","name":"7Up","price":100,"image":"","enabled":true},
+ {"id":"tea-coffee","category":"🥤 BEVERAGE","name":"Tea / Coffee","price":60,"image":"","enabled":true},
+ {"id":"mineral-water","category":"🥤 BEVERAGE","name":"Mineral Water","price":20,"image":"","enabled":true},
+ {"id":"cold-coffee","category":"🥤 BEVERAGE","name":"Cold Coffee","price":100,"image":"","enabled":true},
+ {"id":"pastry","category":"🍰 SWEET","name":"Pastry","price":80,"image":"","enabled":true},
+ {"id":"mousse","category":"🍰 SWEET","name":"Mousse","price":100,"image":"","enabled":true}
+]
