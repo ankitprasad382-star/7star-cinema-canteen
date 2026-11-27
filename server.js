@@ -149,10 +149,7 @@ const server = http.createServer(async (req, res) => {
         total,
         paymentUri: 'upi://pay?' + params.toString()
       });
-        orderNumber,
-        total,
-        paymentUri: 'upi://pay?' + params.toString()
-      });
+       
     }
 
     if (req.method === 'GET' && u.pathname === '/api/config') {
