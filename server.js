@@ -15,7 +15,7 @@ if (fs.existsSync(path.join(root, '.env'))) {
 }
 
 const PORT = +(process.env.PORT || 3000);
-const ADMIN = process.env.ADMIN_PASSWORD || 'change-me';
+const ADMIN = String(process.env.ADMIN_PASSWORD || 'change-me').trim();
 const DB = path.join(root, 'Order.json');
 
 const UPI_ID = '8669335005@okbizaxis';
@@ -71,7 +71,7 @@ const body = req => new Promise((resolve, reject) => {
   });
 });
 
-const isAdmin = req => req.headers['x-admin-password'] === ADMIN;
+const isAdmin = req => String(req.headers['x-admin-password'] || '').trim() === ADMIN;
 
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://localhost');
