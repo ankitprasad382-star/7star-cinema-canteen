@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>7STAR Live Orders</title>
+<style>
+body{background:#180503;color:#fff3df;font:16px Arial;margin:0}
+header{text-align:center;padding:20px;background:#390b07;color:#ffe08a}
+main{max-width:1000px;margin:20px auto;padding:12px}
+.bar,.order{padding:14px;border:1px solid #d99a12;border-radius:10px;background:#310b07;margin:12px 0}
+input,button,select{padding:10px;border-radius:6px}
+button{background:#ffc21a;font-weight:bold;cursor:pointer}
+input{max-width:100%;width:55%}
+.muted{color:#e8ce9a}
+.order h2{color:#ffcf35}
+.status{padding:6px;color:#ffe08a}
+</style>
+</head>
+<body>
+<header><h1>⭐ 7STAR – LIVE ORDERS DASHBOARD</h1></header>
+
+<main>
+<div class="bar">
+<input id="pw" type="password" placeholder="Admin password">
+<button id="connect">Connect</button>
+<button id="refresh">Refresh</button>
+<p id="info" class="muted">Admin password टाका.</p>
+</div>
+<div id="orders"></div>
+</main>
+
+<script>
+const pw=()=>document.getElementById('pw').value;
+let timer;
+
+async function load(){
+ try{
+  const r=await fetch('/api/admin/orders',{
+   headers:{'x-admin-password':pw()}
+  });
+  const d=await r.json();
+  if(!r.ok)throw Error(d.error);
+
+  document.getElementById('info').textContent=
+   'Live • '+new Date().toLocaleTimeString();
+
+  const root=document.getElementById('orders');
+  root.innerHTML='';
+
+  if(!d.orders.length){
+   root.textContent='No orders yet';
+   return;
+  }
+
+  d.orders.forEach(o=>{
+   const c=document.createElement('section');
+   c.className='order';
+
+   const h=document.createElement('h2');
+   h.textContent=o.orderNumber+' — ₹'+o.total;
+   c.append(h);
+
+   const p=document.createElement('p');
+   p.textContent='Customer: '+o.customer.name+
+    ' • Mobile: '+o.customer.phone;
+   c.append(p);
+
+   const seat=document.createElement('p');
+   seat.textContent='Seat Number: '+o.customer.seatNumber;
+   c.append(seat);
+
+   const it=document.createElement('p');
+   it.textContent=o.items.map(i=>
+    i.name+' × '+i.qty+' = ₹'+i.subtotal
+   ).join(' | ');
+   c.append(it);
+
+   const payment=document.createElement('p');
+   payment.textContent='Payment: '+o.paymentStatus;
+   payment.className='status';
+   c.append(payment);
+
+   if(o.paymentStatus!=='Paid'){
+    const confirm=document.createElement('button');
+    confirm.textContent='CONFIRM PAYMENT';
+    confirm.onclick=async()=>{
+     if(!confirmDialog())return;
+
+     confirm.disabled=true;
+     try{
+      const rr=await fetch('/api/admin/confirm-payment',{
+       method:'POST',
+       headers:{
+        'Content-Type':'application/json',
+        'x-admin-password':pw()
+       },
+       body:JSON.stringify({orderNumber:o.orderNumber})
+      });
+      const result=await rr.json();
+      if(!rr.ok)throw Error(result.error);
+      await load();
+     }catch(e){
+      alert(e.message);
+      confirm.disabled=false;
+     }
+    };
+    c.append(confirm);
+   }
+
+   if(o.paymentStatus==='Paid'){
+    const label=document.createElement('p');
+    label.textContent='Order Status: ';
+    const select=document.createElement('select');
+
+    ['Pending','Preparing','Ready','Collected'].forEach(x=>{
+     const op=document.createElement('option');
+     op.value=x;
+     op.textContent=x;
+     if(o.status===x)op.selected=true;
+     select.append(op);
+    });
+
+    select.onchange=async()=>{
+     const rr=await fetch('/api/admin/status',{
+      method:'POST',
+      headers:{
+       'Content-Type':'application/json',
+       'x-admin-password':pw()
+      },
+      body:JSON.stringify({
+       orderNumber:o.orderNumber,
+       status:select.value
+      })
+     });
+     if(!rr.ok)alert('Status update failed');
+    };
+
+    label.append(select);
+    c.append(label);
+   }
+
+   root.append(c);
+  });
+ }catch(e){
+  document.getElementById('info').textContent=e.message;
+ }
+}
+
+function confirmDialog(){
+ return confirm('Bank/UPI app मध्ये पैसे जमा झाल्याची खात्री केली आहे का?');
+}
+
+document.getElementById('connect').onclick=()=>{
+ load();
+ clearInterval(timer);
+ timer=setInterval(load,5000);
+};
+
+document.getElementById('refresh').onclick=load;
+</script>
+</body>
+</html>
