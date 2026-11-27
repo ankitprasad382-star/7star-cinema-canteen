@@ -102,6 +102,19 @@ const server = http.createServer(async (req, res) => {
         total += price * qty;
       }
 
+      const settings = readSettings();
+      const upiId = String(settings.upiId || '').trim();
+      const payeeName = String(settings.payeeName || '').trim();
+
+      if (
+        !/^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+$/.test(upiId) ||
+        !payeeName
+      ) {
+        return send(res, 500, {
+          error: 'UPI Settings उपलब्ध नाहीत. Admin मध्ये UPI ID तपासा.'
+        });
+      }
+
       const orderNumber = '7STAR' + crypto.randomInt(10000, 99999);
 
       const order = {
@@ -122,16 +135,20 @@ const server = http.createServer(async (req, res) => {
       orders.push(order);
       save(orders);
 
-      const settings = readSettings();
       const params = new URLSearchParams({
-        pa: settings.upiId,
-        pn: settings.payeeName,
+        pa: upiId,
+        pn: payeeName,
+        tr: orderNumber,
         am: total.toFixed(2),
         cu: 'INR',
         tn: '7STAR Order ' + orderNumber
       });
 
       return send(res, 200, {
+        orderNumber,
+        total,
+        paymentUri: 'upi://pay?' + params.toString()
+      });
         orderNumber,
         total,
         paymentUri: 'upi://pay?' + params.toString()
