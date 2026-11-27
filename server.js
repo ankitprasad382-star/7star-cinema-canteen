@@ -145,10 +145,10 @@ const server = http.createServer(async (req, res) => {
       });
 
       return send(res, 200, {
-        orderNumber,
-        total,
-        paymentUri: 'upi://pay?' + params.toString()
-      });
+     orderNumber,
+  total,
+  paymentUri: 'upi://pay?' + params.toString()
+});
        
     }
 
