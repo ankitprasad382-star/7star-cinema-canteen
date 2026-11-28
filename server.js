@@ -16,14 +16,24 @@ if (fs.existsSync(path.join(root, '.env'))) {
 
 const PORT = +(process.env.PORT || 3000);
 const ADMIN = String(process.env.ADMIN_PASSWORD || '').trim();
+
 if (ADMIN.length < 12 || ADMIN === 'CHANGE_THIS_TO_A_LONG_RANDOM_PASSWORD') {
   console.error('Set a strong ADMIN_PASSWORD (at least 12 characters) in .env before starting.');
   process.exit(1);
 }
+
 const DB = path.join(root, 'Order.json');
 const PRODUCTS_DB = path.join(root, 'products.json');
 const SETTINGS_DB = path.join(root, 'settings.json');
-const readJson = (file, fallback) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; } };
+
+const readJson = (file, fallback) => {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return fallback;
+  }
+};
+
 const readProducts = () => readJson(PRODUCTS_DB, []);
 const readSettings = () => readJson(SETTINGS_DB, { upiId: '', payeeName: '' });
 
@@ -70,12 +80,11 @@ const server = http.createServer(async (req, res) => {
       if (
         !b.customer?.name ||
         !/^[6-9]\d{9}$/.test(String(b.customer.phone || '')) ||
-        !b.customer?.seatNumber ||
         !Array.isArray(b.items) ||
         !b.items.length
       ) {
         return send(res, 400, {
-          error: 'नाव, मोबाइल नंबर, Seat Number आणि Cart आवश्यक आहे.'
+          error: 'नाव, मोबाइल नंबर आणि Cart आवश्यक आहे.'
         });
       }
 
@@ -121,8 +130,7 @@ const server = http.createServer(async (req, res) => {
         orderNumber,
         customer: {
           name: String(b.customer.name).slice(0, 80),
-          phone: String(b.customer.phone),
-          seatNumber: String(b.customer.seatNumber).slice(0, 30)
+          phone: String(b.customer.phone)
         },
         items,
         total,
@@ -145,16 +153,19 @@ const server = http.createServer(async (req, res) => {
       });
 
       return send(res, 200, {
-     orderNumber,
-  total,
-  paymentUri: 'upi://pay?' + params.toString()
-});
-       
+        orderNumber,
+        total,
+        paymentUri: 'upi://pay?' + params.toString()
+      });
     }
 
     if (req.method === 'GET' && u.pathname === '/api/config') {
       const settings = readSettings();
-      return send(res, 200, { products: readProducts().filter(p => p.enabled), payeeName: settings.payeeName, upiId: settings.upiId });
+      return send(res, 200, {
+        products: readProducts().filter(p => p.enabled),
+        payeeName: settings.payeeName,
+        upiId: settings.upiId
+      });
     }
 
     if (req.method === 'GET' && u.pathname === '/api/admin/products') {
@@ -164,15 +175,24 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'POST' && u.pathname === '/api/admin/products/save') {
       if (!isAdmin(req)) return send(res, 401, { error: 'Unauthorized' });
+
       const b = await body(req);
       const name = String(b.name || '').trim();
       const category = String(b.category || '').trim();
       const price = Number(b.price);
       const image = String(b.image || '').trim();
-      if (!name || !category || !Number.isFinite(price) || price <= 0 || price > 100000) return send(res, 400, { error: 'नाव, Category आणि योग्य किंमत आवश्यक आहे.' });
-      if (image && !/^https:\/\//i.test(image)) return send(res, 400, { error: 'फोटोसाठी https URL वापरा.' });
+
+      if (!name || !category || !Number.isFinite(price) || price <= 0 || price > 100000) {
+        return send(res, 400, { error: 'नाव, Category आणि योग्य किंमत आवश्यक आहे.' });
+      }
+
+      if (image && !/^https:\/\//i.test(image)) {
+        return send(res, 400, { error: 'फोटोसाठी https URL वापरा.' });
+      }
+
       const products = readProducts();
       const id = String(b.id || '').trim();
+
       if (id) {
         const item = products.find(p => p.id === id);
         if (!item) return send(res, 404, { error: 'Product सापडला नाही' });
@@ -181,28 +201,42 @@ const server = http.createServer(async (req, res) => {
         const newId = crypto.randomBytes(8).toString('hex');
         products.push({ id: newId, name, category, price, image, enabled: true });
       }
+
       saveJson(PRODUCTS_DB, products);
       return send(res, 200, { ok: true, products });
     }
 
     if (req.method === 'POST' && u.pathname === '/api/admin/products/toggle') {
       if (!isAdmin(req)) return send(res, 401, { error: 'Unauthorized' });
-      const b = await body(req); const products = readProducts(); const item = products.find(p => p.id === b.id);
+      const b = await body(req);
+      const products = readProducts();
+      const item = products.find(p => p.id === b.id);
       if (!item) return send(res, 404, { error: 'Product सापडला नाही' });
-      item.enabled = !!b.enabled; saveJson(PRODUCTS_DB, products); return send(res, 200, { ok: true });
+      item.enabled = !!b.enabled;
+      saveJson(PRODUCTS_DB, products);
+      return send(res, 200, { ok: true });
     }
 
     if (req.method === 'POST' && u.pathname === '/api/admin/products/delete') {
       if (!isAdmin(req)) return send(res, 401, { error: 'Unauthorized' });
-      const b = await body(req); const products = readProducts().filter(p => p.id !== b.id);
-      saveJson(PRODUCTS_DB, products); return send(res, 200, { ok: true });
+      const b = await body(req);
+      const products = readProducts().filter(p => p.id !== b.id);
+      saveJson(PRODUCTS_DB, products);
+      return send(res, 200, { ok: true });
     }
 
     if (req.method === 'POST' && u.pathname === '/api/admin/settings') {
       if (!isAdmin(req)) return send(res, 401, { error: 'Unauthorized' });
-      const b = await body(req); const upiId = String(b.upiId || '').trim(); const payeeName = String(b.payeeName || '').trim();
-      if (!/^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+$/.test(upiId) || !payeeName) return send(res, 400, { error: 'योग्य UPI ID आणि Payee Name भरा.' });
-      saveJson(SETTINGS_DB, { upiId, payeeName }); return send(res, 200, { ok: true });
+      const b = await body(req);
+      const upiId = String(b.upiId || '').trim();
+      const payeeName = String(b.payeeName || '').trim();
+
+      if (!/^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+$/.test(upiId) || !payeeName) {
+        return send(res, 400, { error: 'योग्य UPI ID आणि Payee Name भरा.' });
+      }
+
+      saveJson(SETTINGS_DB, { upiId, payeeName });
+      return send(res, 200, { ok: true });
     }
 
     if (req.method === 'GET' && u.pathname === '/api/admin/orders') {
@@ -233,7 +267,6 @@ const server = http.createServer(async (req, res) => {
       order.paymentStatus = 'Paid';
       order.status = 'Pending';
       order.paidAt = new Date().toISOString();
-
       save(orders);
       return send(res, 200, { ok: true });
     }
@@ -268,6 +301,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET') {
       const file = u.pathname === '/' ? 'index.html' : u.pathname === '/admin' ? 'admin.html' : '';
       if (!file) return send(res, 404, { error: 'Not found' });
+
       const filePath = path.join(root, file);
       if (!fs.existsSync(filePath)) return send(res, 404, { error: 'Not found' });
 
