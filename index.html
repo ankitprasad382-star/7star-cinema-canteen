@@ -1,340 +1,265 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="mr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>7STAR Cinema Canteen</title>
 <style>
+:root{--gold:#ffca28;--bg:#100706;--panel:#24100d;--text:#fff4df}
 *{box-sizing:border-box}
-body{margin:0;background:#170503;color:#fff4df;font:16px Arial}
-header,footer{text-align:center;padding:22px;color:#ffe08a}
-h1,h2{color:#ffcf35}
-.wrap{max-width:1100px;margin:auto;padding:15px;display:grid;grid-template-columns:1.5fr 1fr;gap:18px}
-.menu{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.cat,.cart,.payment{background:#320b07;border:1px solid #d99a12;border-radius:12px;padding:14px}
-.cat h2{text-align:center}
-.item{display:flex;justify-content:space-between;gap:8px;border-top:1px dotted #b67a1b;padding:10px 0}
-.price{color:#ffe08a}
-button{background:linear-gradient(#ffe46b,#e99d00);border:0;border-radius:7px;padding:10px;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.6;cursor:not-allowed}
-.field{width:100%;padding:11px;margin:6px 0 12px;border-radius:7px;border:0}
-
-/* UPDATED CART DESIGN */
-.cart h2{text-align:center}
-.cart-head,.line{
- display:grid;
- grid-template-columns:minmax(90px,1.5fr) auto auto auto;
- align-items:center;
- gap:8px;
-}
-.cart-head{
- color:#ffe08a;
- font-size:12px;
- font-weight:bold;
- padding:10px 0;
- border-bottom:1px solid #b67a1b;
-}
-.line{
- border-bottom:1px dotted #b67a1b;
- padding:12px 0;
-}
-.product-name{font-weight:bold;overflow-wrap:anywhere}
-.qty{
- display:flex;
- align-items:center;
- gap:5px;
- white-space:nowrap;
-}
-.qty button{padding:6px 10px;min-width:30px}
-.qty-number{
- min-width:25px;
- text-align:center;
- color:#ffe08a;
- font-weight:bold;
-}
-.unit-price,.line-total{text-align:right;white-space:nowrap}
-.line-total{color:#ffe08a;font-weight:bold}
-.total{display:flex;justify-content:space-between;font-size:22px;color:#ffe08a;margin:16px 0}
-.note{font-size:12px;line-height:1.5}
-.payment{max-width:500px;margin:20px auto;text-align:center}
-.amount{font-size:38px;color:#ffe08a;font-weight:bold}
-.paybtn{display:block;text-decoration:none;color:#220900;background:linear-gradient(#ffe46b,#e99d00);padding:15px;border-radius:8px;font-weight:bold;margin:12px 0}
-.hidden{display:none}
-
-@media(max-width:750px){
- .wrap{grid-template-columns:1fr}
- .menu{grid-template-columns:1fr}
-}
-@media(max-width:430px){
- .cart{padding:10px}
- .cart-head,.line{
-  grid-template-columns:minmax(75px,1fr) auto auto;
-  gap:5px;
- }
- .cart-head .head-total{display:none}
- .line-total{grid-column:3}
- .unit-price{font-size:13px}
- .qty{gap:3px}
- .qty button{padding:5px 8px;min-width:27px}
- .product-name{font-size:14px}
-}
+body{margin:0;background:radial-gradient(ellipse at top,#54140d,#100706 65%);color:var(--text);font-family:Arial,sans-serif}
+header{text-align:center;padding:25px 12px;border-bottom:2px solid var(--gold)}
+header h1{color:var(--gold);margin:0;font-size:clamp(25px,6vw,40px)}
+header h2{letter-spacing:4px;margin:8px 0}
+header p{color:#f4d99c;margin:5px}
+.layout{width:min(1150px,94%);margin:22px auto;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(290px,.9fr);gap:20px;align-items:start}
+.menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.category,.cart,.customer,.payment{background:linear-gradient(145deg,#39120d,#1b0907);border:1px solid #c58b20;border-radius:15px;padding:15px;box-shadow:0 5px 18px #0006}
+.category h3{color:var(--gold);text-align:center;border:1px solid #b98219;border-radius:9px;padding:10px;margin:0 0 10px}
+.item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 0;border-bottom:1px solid #70451d}
+.item:last-child{border:0}
+.item-name{font-weight:bold}
+.price{display:block;color:#ffdc80;margin-top:5px}
+.add,.place,.paybtn{background:linear-gradient(#ffe47c,#e6a000);color:#260800;border:0;border-radius:8px;padding:10px 13px;font-weight:bold;cursor:pointer}
+.cart{position:sticky;top:12px}
+.cart h2{color:var(--gold);margin:0 0 15px}
+.cart-head,.cart-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:7px;align-items:center}
+.cart-head{font-size:11px;color:#e8c982;padding:8px 0;border-bottom:1px solid #886020}
+.cart-row{font-size:13px;padding:12px 0;border-bottom:1px solid #70451d}
+.cart-name{font-weight:bold;overflow-wrap:anywhere}
+.qty{display:flex;align-items:center;gap:5px}
+.qty button{width:25px;height:27px;border:0;border-radius:6px;background:var(--gold);font-weight:bold}
+.rate,.line-total{text-align:right;white-space:nowrap}
+.total{display:flex;justify-content:space-between;color:var(--gold);font-size:23px;font-weight:bold;margin:18px 0}
+.empty{color:#d6c4a8;text-align:center;padding:12px}
+.customer{margin-top:16px}
+.customer h3{color:var(--gold);margin-top:0}
+input{width:100%;padding:12px;margin:6px 0 12px;border-radius:8px;border:1px solid #b98219;background:#160907;color:white;font-size:16px}
+label{font-size:14px;color:#f4d99c}
+.place{width:100%;padding:14px;font-size:16px}
+.note{font-size:12px;color:#e6cda0;line-height:1.5}
+.payment{display:none;margin-top:16px}
+.payment h3{color:var(--gold)}
+.paybtn{display:block;text-align:center;text-decoration:none;padding:14px;margin:14px 0}
+footer{text-align:center;padding:22px;color:var(--gold);border-top:1px solid #70451d}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.cart{position:static}}
+@media(max-width:520px){.menu-grid{grid-template-columns:1fr}.cart{padding:12px}.cart-head,.cart-row{grid-template-columns:minmax(0,1fr) auto auto auto;gap:4px}.cart-row{font-size:11px}.qty{gap:3px}.qty button{width:23px;height:26px}}
 </style>
 </head>
 <body>
-
 <header>
 <h1>⭐ 7STAR MULTIPLEX ⭐</h1>
 <h2>CINEMA CANTEEN</h2>
-SCAN • SELECT • PAY • COLLECT
+<p>SCAN • SELECT • PAY • COLLECT</p>
 </header>
 
-<main class="wrap" id="shop">
-<section class="menu" id="menu"></section>
+<main class="layout">
+<section>
+<div id="menu" class="menu-grid">
+<p>Menu Loading...</p>
+</div>
+</section>
 
-<aside class="cart">
+<aside>
+<div class="cart">
 <h2>🛒 Your Cart</h2>
-
-<label>Customer Name</label>
-<input class="field" id="name" placeholder="Customer name">
-
-<label>Mobile Number</label>
-<input class="field" id="phone" placeholder="10 digit mobile" maxlength="10" inputmode="numeric">
-
-<label>Seat Number</label>
-<input class="field" id="seat" placeholder="Example: A12">
-
 <div class="cart-head">
- <span>Product</span>
- <span>Qty</span>
- <span>Rate</span>
- <span class="head-total">Total</span>
+<span>Product</span><span>Qty</span><span>Rate</span><span>Total</span>
+</div>
+<div id="cartItems"><p class="empty">No items selected</p></div>
+<div class="total"><span>Total Amount</span><span id="total">₹0</span></div>
+
+<div class="customer">
+<h3>Customer Details</h3>
+<label for="customerName">Your Name</label>
+<input id="customerName" type="text" maxlength="80" placeholder="Enter your name">
+<label for="customerPhone">Mobile Number</label>
+<input id="customerPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="10 digit mobile number">
+<button class="place" id="placeOrder">PLACE ORDER & PAY</button>
+<p class="note">Order केल्यानंतर UPI App मधून पेमेंट करा. पेमेंट खात्यात जमा झाल्यावर Admin कडून तपासले जाईल.</p>
 </div>
 
-<div id="cart">No items selected</div>
-
-<div class="total">
-<b>Total Amount</b>
-<b id="total">₹0</b>
+<div class="payment" id="paymentBox" aria-live="polite">
+<h3>Order Created</h3>
+<p>Order Number: <strong id="orderNumber"></strong></p>
+<p>Total Amount: <strong id="paymentTotal"></strong></p>
+<a class="paybtn" id="payLink" href="#">OPEN UPI APP & PAY</a>
+<p class="note">पेमेंट पूर्ण झाल्यावर कॅन्टीनमधील स्टाफकडून ऑर्डरची खात्री करून घ्या. ही ऑर्डर Admin कडून पेमेंट तपासल्यानंतरच Paid होईल.</p>
 </div>
-
-<button id="place" style="width:100%;padding:14px">PLACE ORDER</button>
-<p class="note">Cadbury and Ice Cream are available at MRP at the counter.</p>
-<p id="msg" aria-live="polite"></p>
+</div>
 </aside>
 </main>
-
-<section id="paymentScreen" class="payment hidden">
-<h2>⭐ 7STAR MULTIPLEX</h2>
-<h3>UPI PAYMENT</h3>
-<p>Order Number: <b id="orderNo"></b></p>
-<p>Total Amount</p>
-<div class="amount" id="payAmount">₹0</div>
-<p>Pay to:</p>
-<b id="payeeDisplay">Payment Receiver</b>
-<p style="font-size:13px" id="upiDisplay"></p>
-
-<a id="upiPay" class="paybtn" href="#">OPEN UPI APP - GPay / PhonePe</a>
-
-<p class="note">UPI App उघडल्यानंतर रक्कम तपासा आणि पेमेंट पूर्ण करा.</p>
-<p><b>Payment Status: Pending Verification</b></p>
-<p>पेमेंट झाल्यावर कॅन्टीन Admin कडून तपासणी होईल. खात्यात पैसे जमा झाल्यावरच Order Confirm होईल.</p>
-<button id="backShop">BACK TO MENU</button>
-</section>
 
 <footer>Thank You! Visit Again ❤️<br>7Star Cinema Canteen</footer>
 
 <script>
-let groups = {};
+const cart = new Map();
+const menu = document.getElementById('menu');
+const cartItems = document.getElementById('cartItems');
+const totalEl = document.getElementById('total');
+const placeButton = document.getElementById('placeOrder');
 let products = [];
 
-const cart=new Map();
-const menu=document.getElementById('menu');
-
-function renderMenu(){
- menu.innerHTML='';
- groups = {};
- products.forEach(p => { (groups[p.category] ||= []).push(p); });
-
- for(const [group,items] of Object.entries(groups)){
-  const section=document.createElement('section');
-  section.className='cat';
-
-  const heading=document.createElement('h2');
-  heading.textContent=group;
-  section.append(heading);
-
-  items.forEach(product=>{
-   const row=document.createElement('div');
-   row.className='item';
-
-   const label=document.createElement('span');
-   label.textContent=product.name+' — ₹'+product.price;
-   row.append(label);
-
-   if(product.image){
-    const img=document.createElement('img');
-    img.src=product.image;
-    img.alt=product.name;
-    img.style='width:64px;height:64px;object-fit:cover;border-radius:8px';
-    row.prepend(img);
-   }
-
-   const button=document.createElement('button');
-   button.textContent='ADD +';
-   button.onclick=()=>{
-    cart.set(product.name,(cart.get(product.name)||0)+1);
-    draw();
-   };
-
-   row.append(button);
-   section.append(row);
-  });
-
-  menu.append(section);
- }
-}
+const money = n => '₹' + Number(n).toLocaleString('en-IN');
 
 async function loadMenu(){
- const response=await fetch('/api/config');
- const data=await response.json();
-
- if(!response.ok) throw Error(data.error||'Menu load failed');
-
- products=data.products||[];
-
- document.getElementById('payeeDisplay').textContent=data.payeeName||'Payment Receiver';
- document.getElementById('upiDisplay').textContent='UPI ID: '+(data.upiId||'');
-
- renderMenu();
- draw();
+  try{
+    const response = await fetch('/api/config');
+    if(!response.ok) throw new Error('Menu load failed');
+    const data = await response.json();
+    products = (data.products || []).filter(p => p.enabled);
+    renderMenu();
+  }catch(e){
+    menu.textContent = 'Menu सध्या उपलब्ध नाही. कृपया पुन्हा प्रयत्न करा.';
+  }
 }
 
-loadMenu().catch(e=>{
- document.getElementById('msg').textContent=e.message;
-});
-
-function draw(){
- const root=document.getElementById('cart');
- root.innerHTML='';
-
- let sum=0;
-
- if(!cart.size){
-  root.textContent='No items selected';
- }
-
- for(const [name,qty] of cart){
-  const product=products.find(x=>x.name===name);
-  if(!product) continue;
-
-  const price=Number(product.price);
-  const itemTotal=price*qty;
-  sum+=itemTotal;
-
-  const row=document.createElement('div');
-  row.className='line';
-
-  // Product name
-  const productName=document.createElement('span');
-  productName.className='product-name';
-  productName.textContent=name;
-
-  // Quantity controls
-  const controls=document.createElement('span');
-  controls.className='qty';
-
-  const minus=document.createElement('button');
-  minus.textContent='−';
-  minus.setAttribute('aria-label','Decrease '+name);
-
-  const number=document.createElement('span');
-  number.className='qty-number';
-  number.textContent=qty;
-
-  const plus=document.createElement('button');
-  plus.textContent='+';
-  plus.setAttribute('aria-label','Increase '+name);
-
-  minus.onclick=()=>{
-   const value=(cart.get(name)||0)-1;
-   if(value<=0) cart.delete(name);
-   else cart.set(name,value);
-   draw();
-  };
-
-  plus.onclick=()=>{
-   cart.set(name,(cart.get(name)||0)+1);
-   draw();
-  };
-
-  controls.append(minus,number,plus);
-
-  // Per item price
-  const unitPrice=document.createElement('span');
-  unitPrice.className='unit-price';
-  unitPrice.textContent='₹'+price;
-
-  // Item total
-  const totalPrice=document.createElement('span');
-  totalPrice.className='line-total';
-  totalPrice.textContent='₹'+itemTotal;
-
-  row.append(productName,controls,unitPrice,totalPrice);
-  root.append(row);
- }
-
- document.getElementById('total').textContent='₹'+sum;
-}
-
-document.getElementById('place').onclick=async()=>{
- const name=document.getElementById('name').value.trim();
- const phone=document.getElementById('phone').value.trim();
- const seat=document.getElementById('seat').value.trim();
- const msg=document.getElementById('msg');
-
- if(!cart.size)return alert('Cart रिकामी आहे');
- if(!name)return alert('Customer Name भरा');
- if(!/^[6-9]\d{9}$/.test(phone))return alert('योग्य 10 digit mobile number भरा');
- if(!seat)return alert('Seat Number भरा');
-
- const button=document.getElementById('place');
- button.disabled=true;
- button.textContent='PLEASE WAIT...';
-
- try{
-  const response=await fetch('/api/create-order',{
-   method:'POST',
-   headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({
-    customer:{name,phone,seatNumber:seat},
-    items:[...cart].map(([name,qty])=>({name,qty}))
-   })
+function renderMenu(){
+  menu.innerHTML = '';
+  const groups = new Map();
+  products.forEach(p => {
+    const category = String(p.category || 'OTHER').trim();
+    if(!groups.has(category)) groups.set(category, []);
+    groups.get(category).push(p);
   });
 
-  const data=await response.json();
-  if(!response.ok)throw Error(data.error||'Order failed');
+  for(const [category, items] of groups){
+    const section = document.createElement('section');
+    section.className = 'category';
+    const heading = document.createElement('h3');
+    heading.textContent = category;
+    section.appendChild(heading);
 
-  document.getElementById('shop').classList.add('hidden');
-  document.getElementById('paymentScreen').classList.remove('hidden');
+    items.forEach(product => {
+      const row = document.createElement('div');
+      row.className = 'item';
+      const info = document.createElement('div');
+      const name = document.createElement('div');
+      name.className = 'item-name';
+      name.textContent = product.name;
+      const price = document.createElement('span');
+      price.className = 'price';
+      price.textContent = money(product.price);
+      info.append(name, price);
 
-  document.getElementById('orderNo').textContent=data.orderNumber;
-  document.getElementById('payAmount').textContent='₹'+data.total;
-  document.getElementById('upiPay').href=data.paymentUri;
+      const add = document.createElement('button');
+      add.className = 'add';
+      add.textContent = 'ADD +';
+      add.addEventListener('click', () => addItem(product));
+      row.append(info, add);
+      section.appendChild(row);
+    });
+    menu.appendChild(section);
+  }
+  if(!products.length) menu.textContent = 'सध्या कोणतेही पदार्थ उपलब्ध नाहीत.';
+}
 
- }catch(error){
-  msg.textContent=error.message;
- }finally{
-  button.disabled=false;
-  button.textContent='PLACE ORDER';
- }
-};
+function addItem(product){
+  const name = product.name;
+  const current = cart.get(name) || {price:Number(product.price),qty:0};
+  if(current.qty >= 30) return alert('एका पदार्थाच्या जास्तीत जास्त 30 quantity घेता येतील.');
+  current.qty++;
+  cart.set(name,current);
+  document.getElementById('paymentBox').style.display='none';
+  renderCart();
+}
 
-document.getElementById('backShop').onclick=()=>{
- document.getElementById('paymentScreen').classList.add('hidden');
- document.getElementById('shop').classList.remove('hidden');
-};
+function changeQty(name,delta){
+  const item = cart.get(name);
+  if(!item) return;
+  item.qty += delta;
+  if(item.qty <= 0) cart.delete(name);
+  document.getElementById('paymentBox').style.display='none';
+  renderCart();
+}
 
-draw();
+function renderCart(){
+  cartItems.innerHTML='';
+  if(cart.size===0){
+    cartItems.innerHTML='<p class="empty">No items selected</p>';
+  }
+  let total=0;
+  for(const [name,item] of cart){
+    const lineTotal=item.price*item.qty;
+    total+=lineTotal;
+    const row=document.createElement('div');
+    row.className='cart-row';
+
+    const productName=document.createElement('span');
+    productName.className='cart-name';
+    productName.textContent=name;
+
+    const qty=document.createElement('div');
+    qty.className='qty';
+    const minus=document.createElement('button');
+    minus.textContent='−';
+    minus.setAttribute('aria-label','Decrease '+name);
+    minus.addEventListener('click',()=>changeQty(name,-1));
+    const count=document.createElement('span');
+    count.textContent=item.qty;
+    const plus=document.createElement('button');
+    plus.textContent='+';
+    plus.setAttribute('aria-label','Increase '+name);
+    plus.addEventListener('click',()=>changeQty(name,1));
+    plus.addEventListener('click',()=>{});
+    qty.append(minus,count,plus);
+
+    const rate=document.createElement('span');
+    rate.className='rate';
+    rate.textContent=money(item.price);
+
+    const line=document.createElement('strong');
+    line.className='line-total';
+    line.textContent=money(lineTotal);
+
+    row.append(productName,qty,rate,line);
+    cartItems.appendChild(row);
+  }
+  totalEl.textContent=money(total);
+}
+
+placeButton.addEventListener('click',async()=>{
+  if(cart.size===0) return alert('कृपया आधी Cart मध्ये पदार्थ Add करा.');
+
+  const name=document.getElementById('customerName').value.trim();
+  const phone=document.getElementById('customerPhone').value.trim();
+
+  if(!name) return alert('कृपया तुमचे नाव भरा.');
+  if(!/^[6-9]\d{9}$/.test(phone)) return alert('योग्य 10 अंकी मोबाइल नंबर भरा.');
+
+  placeButton.disabled=true;
+  placeButton.textContent='Please wait...';
+
+  try{
+    const response=await fetch('/api/create-order',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        customer:{name,phone},
+        items:[...cart].map(([name,item])=>({name,qty:item.qty}))
+      })
+    });
+    const data=await response.json();
+    if(!response.ok) throw new Error(data.error || 'Order तयार झाली नाही.');
+
+    document.getElementById('orderNumber').textContent=data.orderNumber;
+    document.getElementById('paymentTotal').textContent=money(data.total);
+    const payLink=document.getElementById('payLink');
+    payLink.href=data.paymentUri;
+    document.getElementById('paymentBox').style.display='block';
+    document.getElementById('paymentBox').scrollIntoView({behavior:'smooth',block:'center'});
+    cart.clear();
+    renderCart();
+  }catch(error){
+    alert(error.message || 'काहीतरी चूक झाली. पुन्हा प्रयत्न करा.');
+  }finally{
+    placeButton.disabled=false;
+    placeButton.textContent='PLACE ORDER & PAY';
+  }
+});
+
+renderCart();
+loadMenu();
 </script>
 </body>
 </html>
