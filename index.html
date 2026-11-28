@@ -13,18 +13,71 @@ h1,h2{color:#ffcf35}
 .menu{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .cat,.cart,.payment{background:#320b07;border:1px solid #d99a12;border-radius:12px;padding:14px}
 .cat h2{text-align:center}
-.item,.line{display:flex;justify-content:space-between;gap:8px;border-top:1px dotted #b67a1b;padding:10px 0}
+.item{display:flex;justify-content:space-between;gap:8px;border-top:1px dotted #b67a1b;padding:10px 0}
 .price{color:#ffe08a}
 button{background:linear-gradient(#ffe46b,#e99d00);border:0;border-radius:7px;padding:10px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.6;cursor:not-allowed}
 .field{width:100%;padding:11px;margin:6px 0 12px;border-radius:7px;border:0}
+
+/* UPDATED CART DESIGN */
+.cart h2{text-align:center}
+.cart-head,.line{
+ display:grid;
+ grid-template-columns:minmax(90px,1.5fr) auto auto auto;
+ align-items:center;
+ gap:8px;
+}
+.cart-head{
+ color:#ffe08a;
+ font-size:12px;
+ font-weight:bold;
+ padding:10px 0;
+ border-bottom:1px solid #b67a1b;
+}
+.line{
+ border-bottom:1px dotted #b67a1b;
+ padding:12px 0;
+}
+.product-name{font-weight:bold;overflow-wrap:anywhere}
+.qty{
+ display:flex;
+ align-items:center;
+ gap:5px;
+ white-space:nowrap;
+}
+.qty button{padding:6px 10px;min-width:30px}
+.qty-number{
+ min-width:25px;
+ text-align:center;
+ color:#ffe08a;
+ font-weight:bold;
+}
+.unit-price,.line-total{text-align:right;white-space:nowrap}
+.line-total{color:#ffe08a;font-weight:bold}
 .total{display:flex;justify-content:space-between;font-size:22px;color:#ffe08a;margin:16px 0}
 .note{font-size:12px;line-height:1.5}
-.qty button{padding:5px 9px}
 .payment{max-width:500px;margin:20px auto;text-align:center}
 .amount{font-size:38px;color:#ffe08a;font-weight:bold}
 .paybtn{display:block;text-decoration:none;color:#220900;background:linear-gradient(#ffe46b,#e99d00);padding:15px;border-radius:8px;font-weight:bold;margin:12px 0}
 .hidden{display:none}
-@media(max-width:750px){.wrap{grid-template-columns:1fr}.menu{grid-template-columns:1fr}}
+
+@media(max-width:750px){
+ .wrap{grid-template-columns:1fr}
+ .menu{grid-template-columns:1fr}
+}
+@media(max-width:430px){
+ .cart{padding:10px}
+ .cart-head,.line{
+  grid-template-columns:minmax(75px,1fr) auto auto;
+  gap:5px;
+ }
+ .cart-head .head-total{display:none}
+ .line-total{grid-column:3}
+ .unit-price{font-size:13px}
+ .qty{gap:3px}
+ .qty button{padding:5px 8px;min-width:27px}
+ .product-name{font-size:14px}
+}
 </style>
 </head>
 <body>
@@ -50,10 +103,17 @@ SCAN • SELECT • PAY • COLLECT
 <label>Seat Number</label>
 <input class="field" id="seat" placeholder="Example: A12">
 
+<div class="cart-head">
+ <span>Product</span>
+ <span>Qty</span>
+ <span>Rate</span>
+ <span class="head-total">Total</span>
+</div>
+
 <div id="cart">No items selected</div>
 
 <div class="total">
-<b>Total</b>
+<b>Total Amount</b>
 <b id="total">₹0</b>
 </div>
 
@@ -94,62 +154,132 @@ function renderMenu(){
  menu.innerHTML='';
  groups = {};
  products.forEach(p => { (groups[p.category] ||= []).push(p); });
+
  for(const [group,items] of Object.entries(groups)){
-  const section=document.createElement('section'); section.className='cat';
-  const heading=document.createElement('h2'); heading.textContent=group; section.append(heading);
+  const section=document.createElement('section');
+  section.className='cat';
+
+  const heading=document.createElement('h2');
+  heading.textContent=group;
+  section.append(heading);
+
   items.forEach(product=>{
-   const row=document.createElement('div'); row.className='item';
-   const label=document.createElement('span'); label.textContent=product.name+' — ₹'+product.price; row.append(label);
-   if(product.image){ const img=document.createElement('img'); img.src=product.image; img.alt=product.name; img.style='width:64px;height:64px;object-fit:cover;border-radius:8px'; row.prepend(img); }
-   const button=document.createElement('button'); button.textContent='ADD +';
-   button.onclick=()=>{ cart.set(product.name,(cart.get(product.name)||0)+1); draw(); };
-   row.append(button); section.append(row);
+   const row=document.createElement('div');
+   row.className='item';
+
+   const label=document.createElement('span');
+   label.textContent=product.name+' — ₹'+product.price;
+   row.append(label);
+
+   if(product.image){
+    const img=document.createElement('img');
+    img.src=product.image;
+    img.alt=product.name;
+    img.style='width:64px;height:64px;object-fit:cover;border-radius:8px';
+    row.prepend(img);
+   }
+
+   const button=document.createElement('button');
+   button.textContent='ADD +';
+   button.onclick=()=>{
+    cart.set(product.name,(cart.get(product.name)||0)+1);
+    draw();
+   };
+
+   row.append(button);
+   section.append(row);
   });
+
   menu.append(section);
  }
 }
+
 async function loadMenu(){
- const response=await fetch('/api/config'); const data=await response.json();
+ const response=await fetch('/api/config');
+ const data=await response.json();
+
  if(!response.ok) throw Error(data.error||'Menu load failed');
- products=data.products||[]; document.getElementById('payeeDisplay').textContent=data.payeeName||'Payment Receiver'; document.getElementById('upiDisplay').textContent='UPI ID: '+(data.upiId||''); renderMenu(); draw();
+
+ products=data.products||[];
+
+ document.getElementById('payeeDisplay').textContent=data.payeeName||'Payment Receiver';
+ document.getElementById('upiDisplay').textContent='UPI ID: '+(data.upiId||'');
+
+ renderMenu();
+ draw();
 }
-loadMenu().catch(e=>{document.getElementById('msg').textContent=e.message;});
+
+loadMenu().catch(e=>{
+ document.getElementById('msg').textContent=e.message;
+});
 
 function draw(){
  const root=document.getElementById('cart');
  root.innerHTML='';
+
  let sum=0;
 
- if(!cart.size)root.textContent='No items selected';
+ if(!cart.size){
+  root.textContent='No items selected';
+ }
 
  for(const [name,qty] of cart){
   const product=products.find(x=>x.name===name);
   if(!product) continue;
+
   const price=Number(product.price);
-  sum+=price*qty;
+  const itemTotal=price*qty;
+  sum+=itemTotal;
 
   const row=document.createElement('div');
   row.className='line';
 
-  const text=document.createElement('span');
-  text.textContent=`${name} • ₹${price} × ${qty} = ₹${price*qty}`;
+  // Product name
+  const productName=document.createElement('span');
+  productName.className='product-name';
+  productName.textContent=name;
 
+  // Quantity controls
   const controls=document.createElement('span');
   controls.className='qty';
 
-  for(const [label,delta] of [['−',-1],['+',1]]){
-   const button=document.createElement('button');
-   button.textContent=label;
-   button.onclick=()=>{
-    const value=(cart.get(name)||0)+delta;
-    if(value<=0)cart.delete(name);
-    else cart.set(name,value);
-    draw();
-   };
-   controls.append(button);
-  }
+  const minus=document.createElement('button');
+  minus.textContent='−';
+  minus.setAttribute('aria-label','Decrease '+name);
 
-  row.append(text,controls);
+  const number=document.createElement('span');
+  number.className='qty-number';
+  number.textContent=qty;
+
+  const plus=document.createElement('button');
+  plus.textContent='+';
+  plus.setAttribute('aria-label','Increase '+name);
+
+  minus.onclick=()=>{
+   const value=(cart.get(name)||0)-1;
+   if(value<=0) cart.delete(name);
+   else cart.set(name,value);
+   draw();
+  };
+
+  plus.onclick=()=>{
+   cart.set(name,(cart.get(name)||0)+1);
+   draw();
+  };
+
+  controls.append(minus,number,plus);
+
+  // Per item price
+  const unitPrice=document.createElement('span');
+  unitPrice.className='unit-price';
+  unitPrice.textContent='₹'+price;
+
+  // Item total
+  const totalPrice=document.createElement('span');
+  totalPrice.className='line-total';
+  totalPrice.textContent='₹'+itemTotal;
+
+  row.append(productName,controls,unitPrice,totalPrice);
   root.append(row);
  }
 
